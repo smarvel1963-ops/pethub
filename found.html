@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- SAVE AS: found.html  ·  LOCATION: C:/MarvelApps/pethub/found.html
+     11/28 (Scott: "just work your way through them") - the page a Pet Hub lost-pet tag opens when someone scans its QR code.
+     Everything it shows (the pet's name, the owner's first name, one phone number, a short note) rides in the link's #hash as
+     base64url JSON: [1, name, species, first name, phone, note]. A #hash is never sent to any server, so there is no database and
+     nothing was uploaded. Works on any phone, no app needed. A broken or empty hash shows a friendly "couldn't read" card.
+     Plain text only (textContent, never innerHTML); the Call / Text buttons are built from digits only. No outside requests. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fff6ea">
+  <title>Please help me get home</title>
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <style>
+    :root { --cream: #fff6ea; --navy: #1f2b5e; --ink: #3a3a52; --soft: #8a8aa3; --coral: #ff5d4f; --coral2: #ff7d5c; --green: #2f9e6e; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { min-height: 100vh; background: radial-gradient(120% 60% at 50% 0%, #fffaf2 0%, var(--cream) 55%, #fdeedd 100%); color: var(--ink);
+      font-family: "Fredoka", "Nunito", ui-rounded, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom)); }
+    main { max-width: 460px; margin: 0 auto; }
+    .card { position: relative; background: #fff; border-radius: 28px; padding: 26px 20px 22px; text-align: center; box-shadow: 0 10px 30px rgba(31, 43, 94, .12); border: 1px solid #fbefe2; overflow: hidden; }
+    .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 120px; background: linear-gradient(180deg, #ffe0e6, rgba(255, 241, 216, 0)); }
+    .card > * { position: relative; }
+    .face { width: 110px; height: 110px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font-size: 62px; line-height: 1;
+      background: radial-gradient(circle at 35% 30%, #fff 0%, #ffd9c2 60%, #ffb27d 100%); border: 5px solid #fff; box-shadow: 0 8px 22px rgba(31, 43, 94, .16); }
+    h1 { margin: 6px 0 2px; color: var(--navy); font-size: 30px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+    .help { margin: 0 0 14px; font-size: 19px; font-weight: 700; color: var(--coral); }
+    .owner { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
+    .owner b { color: var(--navy); }
+    .btns { display: grid; gap: 10px; margin: 4px 0 8px; }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 17px 18px; border-radius: 999px; color: #fff; text-decoration: none; font-size: 22px; font-weight: 800;
+      box-shadow: 0 8px 18px rgba(255, 93, 79, .32); }
+    .btn.call { background: linear-gradient(180deg, var(--coral2), var(--coral)); }
+    .btn.text { background: linear-gradient(180deg, #3cb985, var(--green)); box-shadow: 0 8px 18px rgba(47, 158, 110, .28); font-size: 19px; padding: 14px 18px; }
+    .phone { margin: 2px 0 10px; color: var(--navy); font-weight: 700; font-size: 17px; letter-spacing: .3px; }
+    .note { margin: 8px 0 4px; padding: 12px 14px; border-radius: 18px; background: #fff7ef; border: 2px dashed #f1e4d4; text-align: left; }
+    .note b { display: block; color: var(--navy); font-size: 14px; margin-bottom: 2px; }
+    .note p { margin: 0; font-size: 17px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .tips { margin: 16px 0 0; padding: 0; list-style: none; text-align: left; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+    .tips li { padding: 6px 0 6px 28px; position: relative; border-top: 1px dashed #f1e4d4; }
+    .tips li::before { content: "🐾"; position: absolute; left: 0; top: 6px; font-size: 15px; }
+    .made { text-align: center; margin: 16px 0 0; font-size: 13px; color: var(--soft); font-weight: 600; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" id="found" hidden aria-live="polite">
+      <div class="face" id="face" aria-hidden="true">🐾</div>
+      <h1>Hi, I'm <span id="name"></span>!</h1>
+      <p class="help">Please help me get home</p>
+      <p class="owner" id="owner" hidden>My human is <b id="ownerName"></b></p>
+      <div class="btns" id="btns" hidden>
+        <a class="btn call" id="call" href="#">📞 Call</a>
+        <a class="btn text" id="text" href="#">💬 Text</a>
+      </div>
+      <p class="phone" id="phone" hidden></p>
+      <div class="note" id="noteBox" hidden><b>A note from my family</b><p id="note"></p></div>
+      <ul class="tips">
+        <li>Thank you for stopping to help!</li>
+        <li>If you can, keep me somewhere safe and give me a little water.</li>
+        <li>Any vet or animal shelter can check me for a microchip.</li>
+      </ul>
+    </section>
+    <section class="card" id="blank" hidden>
+      <div class="face" aria-hidden="true">🐾</div>
+      <h1>Thank you for helping!</h1>
+      <p class="help">This pet tag couldn't be read.</p>
+      <ul class="tips">
+        <li>Check the collar for another tag or a phone number.</li>
+        <li>Any vet or animal shelter can check for a microchip.</li>
+        <li>Keep the pet somewhere safe and give it a little water.</li>
+      </ul>
+    </section>
+    <p class="made">Made with Pet Hub 🐾</p>
+  </main>
+  <script>
+  "use strict";
+  (function () {
+    var FACES = { dog: "🐶", cat: "🐱", bird: "🦜", rabbit: "🐰", horse: "🐴", reptile: "🦎", fish: "🐠", other: "🐾" };
+    function txt(v, n) { return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : ""; }
+    function digits(v) { return (typeof v === "string" ? v : "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "").slice(0, 16); }
+    // Reads the tag. Anything wrong (empty, cut short, not ours) = null, never an error on the page.
+    function read(hash) {
+      try {
+        var h = String(hash || "").replace(/^#/, "");
+        if (!h || h.length > 2000 || /[^A-Za-z0-9_-]/.test(h)) return null;
+        h = h.replace(/-/g, "+").replace(/_/g, "/"); while (h.length % 4) h += "=";
+        var bin = atob(h), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var a = JSON.parse(new TextDecoder().decode(bytes));
+        if (!Array.isArray(a)) return null;
+        var name = txt(a[1], 30); if (!name) return null;
+        return { name: name, face: FACES.hasOwnProperty(a[2]) ? FACES[a[2]] : FACES.other, who: txt(a[3], 20), ph: digits(a[4]), note: txt(a[5], 60) };
+      } catch (e) { return null; }
+    }
+    function pretty(ph) {
+      var d = ph.replace(/\D/g, "");
+      if (ph.charAt(0) !== "+" && d.length === 10) return "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+      if (d.length === 11 && d.charAt(0) === "1") return "+1 (" + d.slice(1, 4) + ") " + d.slice(4, 7) + "-" + d.slice(7);
+      if (ph.charAt(0) !== "+" && d.length === 7) return d.slice(0, 3) + "-" + d.slice(3);
+      return ph;
+    }
+    function show() {
+      var t = read(location.hash), $ = function (id) { return document.getElementById(id); };
+      $("found").hidden = !t; $("blank").hidden = !!t;
+      if (!t) { document.title = "Pet Hub - help a pet get home"; return; }
+      document.title = "Please help " + t.name + " get home";
+      $("name").textContent = t.name; $("face").textContent = t.face;
+      $("owner").hidden = !t.who; $("ownerName").textContent = t.who;
+      $("btns").hidden = !t.ph; $("phone").hidden = !t.ph; $("phone").textContent = t.ph ? pretty(t.ph) : "";
+      if (t.ph) {
+        $("call").href = "tel:" + t.ph; $("call").setAttribute("aria-label", "Call " + (t.who || "my family") + " at " + pretty(t.ph));
+        $("text").href = "sms:" + t.ph + "?&body=" + encodeURIComponent("Hi! I found " + t.name + ".");
+      }
+      $("noteBox").hidden = !t.note; $("note").textContent = t.note;
+    }
+    window.addEventListener("hashchange", show);
+    show();
+  })();
+  </script>
+</body>
+</html>
